@@ -1,324 +1,315 @@
 "use client";
 
-import { RoundedBox } from "@react-three/drei";
+import { RoundedBox, useTexture } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { Suspense, useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { PromoProduct } from "@/lib/promo-products";
+import { promoProducts, type PromoProduct, type Season } from "@/lib/promo-products";
+import { getPromoTimelineState, PRODUCT_DURATION_MS } from "@/lib/promo-timeline";
 
 type PromoSceneProps = {
-  current: PromoProduct;
-  outgoing?: PromoProduct;
-  transitionStartedAt: number;
+  products: PromoProduct[];
+  timelineStartedAt: number;
+  activeIndex: number;
+  mode: "intro" | "product";
   reducedMotion: boolean;
 };
 
-type AnimatedProductProps = {
+type ProductCardProps = {
   product: PromoProduct;
-  phase: "entering" | "leaving";
-  transitionStartedAt: number;
+  texture: THREE.Texture;
+  index: number;
+  timelineStartedAt: number;
   reducedMotion: boolean;
 };
 
-const ENTRY_DURATION = 0.9;
-const EXIT_DURATION = 0.74;
+type SeasonalScatterProps = {
+  season: Season;
+  primary: string;
+  secondary: string;
+  reducedMotion: boolean;
+};
+
+const PACK_OFFSETS: ReadonlyArray<readonly [number, number, number]> = [
+  [-1.14, 0.2, 0.12],
+  [-0.39, -0.11, 0.4],
+  [0.4, 0.11, 0.32],
+  [1.12, -0.18, 0.1],
+];
+
+const PACK_ROTATIONS: ReadonlyArray<readonly [number, number, number]> = [
+  [0.09, -0.34, -0.26],
+  [-0.06, -0.12, -0.09],
+  [0.06, 0.14, 0.1],
+  [-0.08, 0.37, 0.28],
+];
+
+const SCATTER_VECTORS: ReadonlyArray<readonly [number, number, number]> = [
+  [-3.9, 1.46, -1.2],
+  [-2.8, -1.85, -1.8],
+  [3.05, 1.6, -1.6],
+  [4.1, -1.3, -1.2],
+];
 
 function clamp01(value: number) {
   return Math.min(1, Math.max(0, value));
 }
 
-function easeOutBack(value: number) {
-  const c1 = 1.70158;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(value - 1, 3) + c1 * Math.pow(value - 1, 2);
+function lerp(from: number, to: number, amount: number) {
+  return from + (to - from) * amount;
 }
 
-function easeInCubic(value: number) {
-  return value * value * value;
+function easeOutQuart(value: number) {
+  return 1 - Math.pow(1 - value, 4);
 }
 
-function ScatterField({
-  primary,
-  secondary,
-  reducedMotion,
-}: Pick<PromoProduct["colors"], "primary" | "secondary"> & {
-  reducedMotion: boolean;
-}) {
-  const points = useRef<THREE.Points>(null);
-  const positions = useMemo(() => {
-    const values = new Float32Array(170 * 3);
-    let seed = 1031;
-    const random = () => {
-      seed = (seed * 1664525 + 1013904223) % 4294967296;
-      return seed / 4294967296;
-    };
-
-    for (let index = 0; index < values.length; index += 3) {
-      values[index] = (random() - 0.5) * 6.9;
-      values[index + 1] = (random() - 0.48) * 3.25;
-      values[index + 2] = -1.8 + random() * 1.6;
-    }
-
-    return values;
-  }, []);
-
-  useFrame(({ clock }) => {
-    if (!points.current || reducedMotion) return;
-
-    const time = clock.getElapsedTime();
-    points.current.rotation.z = time * 0.025;
-    points.current.position.y = Math.sin(time * 0.75) * 0.035;
-  });
-
-  return (
-    <>
-      <points ref={points}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-        </bufferGeometry>
-        <pointsMaterial
-          color={primary}
-          size={0.035}
-          sizeAttenuation
-          transparent
-          opacity={0.65}
-          depthWrite={false}
-        />
-      </points>
-      <group rotation={[0.08, 0.12, 0]}>
-        <mesh position={[-2.48, 0.82, -0.8]} rotation={[0.4, 0.3, 0.1]}>
-          <octahedronGeometry args={[0.08, 0]} />
-          <meshBasicMaterial color={secondary} transparent opacity={0.75} />
-        </mesh>
-        <mesh position={[2.1, -0.66, -0.7]} rotation={[0.2, 0.6, 0.2]}>
-          <octahedronGeometry args={[0.06, 0]} />
-          <meshBasicMaterial color={primary} transparent opacity={0.7} />
-        </mesh>
-        <mesh position={[2.72, 0.47, -1.1]} rotation={[0.2, 0.4, 0.9]}>
-          <tetrahedronGeometry args={[0.055, 0]} />
-          <meshBasicMaterial color={secondary} transparent opacity={0.62} />
-        </mesh>
-      </group>
-    </>
-  );
+function easeInQuart(value: number) {
+  return value * value * value * value;
 }
 
-function ProductPlinth({ colors }: Pick<PromoProduct, "colors">) {
-  return (
-    <group position={[0, -1.27, -0.32]} rotation={[-Math.PI / 2, 0, 0]}>
-      <mesh>
-        <ringGeometry args={[0.77, 1.1, 56]} />
-        <meshBasicMaterial color={colors.primary} transparent opacity={0.18} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh position={[0, 0, 0.012]}>
-        <ringGeometry args={[1.22, 1.245, 56]} />
-        <meshBasicMaterial color={colors.secondary} transparent opacity={0.4} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh position={[0, 0, -0.012]}>
-        <circleGeometry args={[0.73, 48]} />
-        <meshBasicMaterial color={colors.primary} transparent opacity={0.055} side={THREE.DoubleSide} />
-      </mesh>
-    </group>
-  );
-}
-
-function HeadphonesModel({ colors }: Pick<PromoProduct, "colors">) {
-  return (
-    <group rotation={[0.08, -0.47, -0.08]}>
-      <mesh position={[0, 0.16, 0]}>
-        <torusGeometry args={[0.91, 0.13, 18, 56, Math.PI]} />
-        <meshStandardMaterial color={colors.primary} metalness={0.45} roughness={0.22} />
-      </mesh>
-      <mesh position={[0, 0.18, -0.045]}>
-        <torusGeometry args={[0.91, 0.041, 14, 48, Math.PI]} />
-        <meshStandardMaterial color="#f6ffe5" emissive={colors.primary} emissiveIntensity={0.28} metalness={0.2} roughness={0.3} />
-      </mesh>
-      <RoundedBox args={[0.46, 0.17, 0.15]} radius={0.06} smoothness={4} position={[-0.66, -0.39, 0]} rotation={[0, 0, -0.43]}>
-        <meshStandardMaterial color={colors.primary} metalness={0.35} roughness={0.28} />
-      </RoundedBox>
-      <RoundedBox args={[0.46, 0.17, 0.15]} radius={0.06} smoothness={4} position={[0.66, -0.39, 0]} rotation={[0, 0, 0.43]}>
-        <meshStandardMaterial color={colors.primary} metalness={0.35} roughness={0.28} />
-      </RoundedBox>
-      <group position={[-0.89, -0.74, 0.03]} rotation={[Math.PI / 2, 0, -0.08]}>
-        <mesh>
-          <cylinderGeometry args={[0.35, 0.29, 0.26, 32]} />
-          <meshStandardMaterial color="#141713" metalness={0.64} roughness={0.18} />
-        </mesh>
-        <mesh position={[0, 0, 0.135]}>
-          <cylinderGeometry args={[0.23, 0.2, 0.016, 32]} />
-          <meshStandardMaterial color="#050704" roughness={0.86} />
-        </mesh>
-      </group>
-      <group position={[0.89, -0.74, 0.03]} rotation={[Math.PI / 2, 0, 0.08]}>
-        <mesh>
-          <cylinderGeometry args={[0.35, 0.29, 0.26, 32]} />
-          <meshStandardMaterial color="#141713" metalness={0.64} roughness={0.18} />
-        </mesh>
-        <mesh position={[0, 0, 0.135]}>
-          <cylinderGeometry args={[0.23, 0.2, 0.016, 32]} />
-          <meshStandardMaterial color="#050704" roughness={0.86} />
-        </mesh>
-      </group>
-      <mesh position={[0.98, -0.73, 0.2]}>
-        <sphereGeometry args={[0.045, 18, 18]} />
-        <meshBasicMaterial color={colors.secondary} />
-      </mesh>
-    </group>
-  );
-}
-
-function SneakerModel({ colors }: Pick<PromoProduct, "colors">) {
-  return (
-    <group position={[0, -0.1, 0]} rotation={[0.16, -0.52, -0.11]}>
-      <RoundedBox args={[2.05, 0.28, 0.82]} radius={0.14} smoothness={5} position={[0.03, -0.67, 0]}>
-        <meshStandardMaterial color="#fff8e4" metalness={0.04} roughness={0.34} />
-      </RoundedBox>
-      <RoundedBox args={[1.64, 0.54, 0.72]} radius={0.19} smoothness={5} position={[-0.12, -0.33, 0]} rotation={[0, 0, -0.06]}>
-        <meshStandardMaterial color={colors.primary} metalness={0.16} roughness={0.27} />
-      </RoundedBox>
-      <mesh position={[0.79, -0.37, 0]} scale={[0.76, 0.46, 0.79]}>
-        <sphereGeometry args={[0.72, 32, 24]} />
-        <meshStandardMaterial color={colors.primary} metalness={0.12} roughness={0.25} />
-      </mesh>
-      <RoundedBox args={[0.58, 0.62, 0.75]} radius={0.18} smoothness={5} position={[-0.79, -0.25, 0]} rotation={[0, 0, 0.1]}>
-        <meshStandardMaterial color={colors.secondary} metalness={0.12} roughness={0.3} />
-      </RoundedBox>
-      <mesh position={[-0.06, -0.05, 0.39]} rotation={[0.12, 0, -0.08]}>
-        <planeGeometry args={[1.01, 0.25, 1, 1]} />
-        <meshStandardMaterial color="#fff8e7" metalness={0.04} roughness={0.38} />
-      </mesh>
-      {[-0.36, -0.1, 0.16, 0.42].map((x) => (
-        <mesh key={x} position={[x, -0.06, 0.42]} rotation={[0.12, 0, -0.08]}>
-          <boxGeometry args={[0.16, 0.036, 0.035]} />
-          <meshStandardMaterial color="#fff9eb" roughness={0.36} />
-        </mesh>
-      ))}
-      <mesh position={[-0.08, -0.72, 0.42]}>
-        <boxGeometry args={[1.35, 0.06, 0.05]} />
-        <meshBasicMaterial color={colors.secondary} transparent opacity={0.76} />
-      </mesh>
-    </group>
-  );
-}
-
-function WatchModel({ colors }: Pick<PromoProduct, "colors">) {
-  return (
-    <group rotation={[0.06, -0.5, 0.08]}>
-      <RoundedBox args={[0.52, 2.08, 0.17]} radius={0.2} smoothness={5} position={[0, 0, -0.08]}>
-        <meshStandardMaterial color={colors.primary} metalness={0.48} roughness={0.25} />
-      </RoundedBox>
-      <RoundedBox args={[0.7, 0.7, 0.3]} radius={0.23} smoothness={6} position={[0, 0, 0.06]}>
-        <meshStandardMaterial color="#d8dcff" metalness={0.7} roughness={0.18} />
-      </RoundedBox>
-      <mesh position={[0, 0, 0.225]} rotation={[0, 0, 0]}>
-        <cylinderGeometry args={[0.29, 0.29, 0.05, 48]} />
-        <meshStandardMaterial color="#141735" metalness={0.45} roughness={0.17} emissive="#172769" emissiveIntensity={0.35} />
-      </mesh>
-      <mesh position={[0, 0, 0.255]}>
-        <torusGeometry args={[0.29, 0.019, 12, 48]} />
-        <meshBasicMaterial color={colors.secondary} />
-      </mesh>
-      <mesh position={[0.055, 0.06, 0.274]} rotation={[0, 0, -0.72]}>
-        <boxGeometry args={[0.018, 0.18, 0.018]} />
-        <meshBasicMaterial color="#d8ffff" />
-      </mesh>
-      <mesh position={[-0.055, -0.04, 0.275]} rotation={[0, 0, 1.04]}>
-        <boxGeometry args={[0.016, 0.13, 0.018]} />
-        <meshBasicMaterial color="#a4ffed" />
-      </mesh>
-      <mesh position={[0.39, 0, 0.06]} rotation={[0, Math.PI / 2, 0]}>
-        <cylinderGeometry args={[0.07, 0.07, 0.09, 18]} />
-        <meshStandardMaterial color={colors.secondary} metalness={0.75} roughness={0.2} />
-      </mesh>
-      <mesh position={[0, 0.97, 0.02]}>
-        <boxGeometry args={[0.23, 0.08, 0.22]} />
-        <meshStandardMaterial color={colors.secondary} metalness={0.55} roughness={0.21} />
-      </mesh>
-      <mesh position={[0, -0.97, 0.02]}>
-        <boxGeometry args={[0.23, 0.08, 0.22]} />
-        <meshStandardMaterial color={colors.secondary} metalness={0.55} roughness={0.21} />
-      </mesh>
-    </group>
-  );
-}
-
-function ProductModel({ product }: Pick<AnimatedProductProps, "product">) {
-  switch (product.model) {
-    case "sneaker":
-      return <SneakerModel colors={product.colors} />;
-    case "watch":
-      return <WatchModel colors={product.colors} />;
-    default:
-      return <HeadphonesModel colors={product.colors} />;
-  }
-}
-
-function AnimatedProduct({
-  product,
-  phase,
-  transitionStartedAt,
-  reducedMotion,
-}: AnimatedProductProps) {
+function ProductCard({ product, texture, index, timelineStartedAt, reducedMotion }: ProductCardProps) {
   const group = useRef<THREE.Group>(null);
+  const frontLight = useRef<THREE.Mesh>(null);
 
   useFrame(({ clock }) => {
     if (!group.current) return;
 
-    const elapsed = Math.max(0, (performance.now() - transitionStartedAt) / 1000);
-    const float = reducedMotion ? 0 : Math.sin(clock.getElapsedTime() * 1.85 + (phase === "entering" ? 0 : 1.7)) * 0.045;
-
     if (reducedMotion) {
-      group.current.position.set(0, float, 0);
-      group.current.rotation.set(0, 0, 0);
+      group.current.visible = index === 0;
+      group.current.position.set(0, 0, 0);
+      group.current.rotation.set(0.02, -0.14, 0);
       group.current.scale.setScalar(1);
       return;
     }
 
-    if (phase === "leaving") {
-      const progress = easeInCubic(clamp01(elapsed / EXIT_DURATION));
-      group.current.position.set(THREE.MathUtils.lerp(0, -4.8, progress), float + progress * 0.22, -progress * 0.72);
-      group.current.rotation.set(progress * 0.23, progress * 1.4, -progress * 0.16);
-      group.current.scale.setScalar(THREE.MathUtils.lerp(1, 0.58, progress));
+    const timeline = getPromoTimelineState(timelineStartedAt, Date.now());
+    const clockTime = clock.getElapsedTime();
+
+    if (timeline.mode === "intro") {
+      const time = timeline.elapsed / 1000;
+      const entry = easeOutQuart(clamp01((time - index * 0.13) / 0.86));
+      const departure = easeInQuart(clamp01((time - 2.38) / 0.95));
+      const offset = PACK_OFFSETS[index];
+      const rotation = PACK_ROTATIONS[index];
+      const scatter = SCATTER_VECTORS[index];
+      const startX = index % 2 === 0 ? 4.7 : -4.7;
+      const startY = index % 2 === 0 ? 1.6 : -1.55;
+      const microFloat = Math.sin(clockTime * 1.9 + index * 1.4) * 0.028 * (1 - departure);
+
+      group.current.visible = time > index * 0.09 && departure < 0.99;
+      group.current.position.set(
+        lerp(startX, offset[0], entry) + scatter[0] * departure,
+        lerp(startY, offset[1], entry) + scatter[1] * departure + microFloat,
+        lerp(-2.4, offset[2], entry) + scatter[2] * departure,
+      );
+      group.current.rotation.set(
+        lerp(index % 2 === 0 ? 0.9 : -0.8, rotation[0], entry) + departure * (index % 2 ? -0.6 : 0.6),
+        lerp(index % 2 === 0 ? 1.5 : -1.5, rotation[1], entry) + departure * (index % 2 ? -1.1 : 1.1),
+        lerp(index % 2 === 0 ? 1.05 : -1.05, rotation[2], entry) + departure * (index % 2 ? -1.2 : 1.2),
+      );
+      group.current.scale.setScalar(lerp(0.18, 0.64, entry) * lerp(1, 0.14, departure));
       return;
     }
 
-    const progress = easeOutBack(clamp01(elapsed / ENTRY_DURATION));
-    const idle = clamp01((elapsed - ENTRY_DURATION) / 1.2);
-    group.current.position.set(THREE.MathUtils.lerp(4.9, 0, progress), float, THREE.MathUtils.lerp(-1, 0, progress));
-    group.current.rotation.set(idle * 0.03, THREE.MathUtils.lerp(1.35, 0, progress) + Math.sin(clock.getElapsedTime() * 0.65) * 0.035, -idle * 0.025);
-    group.current.scale.setScalar(THREE.MathUtils.lerp(0.56, 1, progress));
+    if (timeline.index !== index) {
+      group.current.visible = false;
+      return;
+    }
+
+    const time = timeline.elapsed / 1000;
+    const enter = easeOutQuart(clamp01(time / 0.82));
+    const leave = easeInQuart(clamp01((time - (PRODUCT_DURATION_MS / 1000 - 0.78)) / 0.78));
+    const direction = index % 2 === 0 ? 1 : -1;
+    const float = Math.sin(clockTime * 1.55 + index) * 0.055 * (1 - leave);
+    const tilt = Math.sin(clockTime * 0.58 + index * 1.7) * 0.045;
+
+    group.current.visible = leave < 0.99;
+    group.current.position.set(
+      lerp(direction * 5.1, 0, enter) + lerp(0, -direction * 4.8, leave),
+      lerp(direction * 0.42, 0, enter) + float + leave * 0.16,
+      lerp(-1.8, 0.08, enter) - leave * 1.1,
+    );
+    group.current.rotation.set(
+      lerp(direction * 0.34, 0.03, enter) + leave * 0.24,
+      lerp(direction * 1.14, -direction * 0.2, enter) + tilt + leave * direction * 1.22,
+      lerp(direction * 0.48, -direction * 0.035, enter) + leave * direction * 0.32,
+    );
+    group.current.scale.setScalar(lerp(0.64, 1.08, enter) * lerp(1, 0.3, leave));
+
+    if (frontLight.current) {
+      frontLight.current.rotation.z = clockTime * 0.17;
+    }
   });
 
   return (
     <group ref={group}>
-      <ProductModel product={product} />
+      <RoundedBox args={[1.82, 1.82, 0.16]} radius={0.19} smoothness={6} castShadow>
+        <meshPhysicalMaterial
+          color={product.colors.surface}
+          metalness={0.38}
+          roughness={0.22}
+          clearcoat={0.82}
+          clearcoatRoughness={0.16}
+        />
+      </RoundedBox>
+      <RoundedBox args={[1.7, 1.7, 0.055]} radius={0.14} smoothness={6} position={[0, 0, 0.106]}>
+        <meshPhysicalMaterial color="#ffffff" metalness={0.1} roughness={0.16} transmission={0.08} transparent opacity={0.94} />
+      </RoundedBox>
+      <mesh position={[0, 0, 0.141]} renderOrder={2}>
+        <planeGeometry args={[1.6, 1.6]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      </mesh>
+      <mesh ref={frontLight} position={[0.08, 0.24, 0.148]} rotation={[0, 0, -0.34]} renderOrder={3}>
+        <planeGeometry args={[0.86, 0.025]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.34} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 0, 0.16]} renderOrder={4}>
+        <ringGeometry args={[0.79, 0.814, 4, 1, Math.PI / 4]} />
+        <meshBasicMaterial color={product.colors.primary} transparent opacity={0.68} side={THREE.DoubleSide} />
+      </mesh>
     </group>
   );
 }
 
-function SceneContent({ current, outgoing, transitionStartedAt, reducedMotion }: PromoSceneProps) {
+function ProductDeck({ products, timelineStartedAt, reducedMotion }: Omit<PromoSceneProps, "activeIndex" | "mode">) {
+  const textures = useTexture(products.map((product) => product.image)) as THREE.Texture[];
+
   return (
-    <>
-      <ambientLight intensity={1.35} />
-      <directionalLight position={[2.8, 3.4, 4.5]} intensity={2.4} color="#ffffff" />
-      <pointLight position={[-2.6, 0.9, 2.2]} intensity={16} distance={6.5} color={current.colors.primary} />
-      <pointLight position={[2.3, -1.1, 1.6]} intensity={10} distance={5.3} color={current.colors.secondary} />
-      <ScatterField primary={current.colors.primary} secondary={current.colors.secondary} reducedMotion={reducedMotion} />
-      <ProductPlinth colors={current.colors} />
-      {outgoing ? (
-        <AnimatedProduct
-          product={outgoing}
-          phase="leaving"
-          transitionStartedAt={transitionStartedAt}
+    <group>
+      {products.map((product, index) => (
+        <ProductCard
+          key={product.id}
+          product={product}
+          texture={textures[index]}
+          index={index}
+          timelineStartedAt={timelineStartedAt}
           reducedMotion={reducedMotion}
         />
-      ) : null}
-      <AnimatedProduct
-        product={current}
-        phase="entering"
-        transitionStartedAt={transitionStartedAt}
-        reducedMotion={reducedMotion}
-      />
+      ))}
+    </group>
+  );
+}
+
+function seasonalSeeds() {
+  let value = 283;
+  const next = () => {
+    value = (value * 1664525 + 1013904223) % 4294967296;
+    return value / 4294967296;
+  };
+
+  return Array.from({ length: 30 }, () => ({
+    x: (next() - 0.5) * 7.2,
+    y: (next() - 0.5) * 3.45,
+    z: -0.85 - next() * 1.9,
+    size: 0.026 + next() * 0.05,
+    speed: 0.38 + next() * 0.75,
+    phase: next() * Math.PI * 2,
+  }));
+}
+
+function SeasonalScatter({ season, primary, secondary, reducedMotion }: SeasonalScatterProps) {
+  const field = useRef<THREE.Group>(null);
+  const seeds = useMemo(() => seasonalSeeds(), []);
+
+  useFrame(({ clock }) => {
+    if (!field.current || reducedMotion) return;
+
+    const time = clock.getElapsedTime();
+    field.current.children.forEach((node, index) => {
+      const seed = seeds[index];
+      if (!seed) return;
+
+      if (season === "spring") {
+        const rain = index % 3 === 0;
+        const fall = ((time * seed.speed + seed.phase) % 4.7) - 2.35;
+        node.position.set(seed.x, rain ? fall : seed.y + Math.sin(time * seed.speed + seed.phase) * 0.2, seed.z);
+        node.rotation.set(rain ? 0.2 : 0, rain ? 0 : time * seed.speed * 0.7, rain ? -0.34 : Math.sin(time + seed.phase) * 0.5);
+      } else if (season === "summer") {
+        node.position.set(seed.x, seed.y + Math.sin(time * seed.speed + seed.phase) * 0.22, seed.z);
+        node.rotation.set(time * 0.2, time * seed.speed * 0.36, 0);
+      } else if (season === "autumn") {
+        const fall = ((time * seed.speed * 0.48 + seed.phase) % 4.2) - 2.1;
+        node.position.set(seed.x + Math.sin(time + seed.phase) * 0.32, fall, seed.z);
+        node.rotation.set(time * 1.25 + seed.phase, time * 0.58, Math.sin(time + seed.phase) * 0.8);
+      } else {
+        const fall = ((time * seed.speed * 0.34 + seed.phase) % 4.6) - 2.3;
+        node.position.set(seed.x + Math.sin(time * 0.7 + seed.phase) * 0.18, fall, seed.z);
+        node.rotation.set(time * 0.15, time * 0.2, 0);
+      }
+    });
+  });
+
+  return (
+    <group ref={field}>
+      {seeds.map((seed, index) => {
+        const isRain = season === "spring" && index % 3 === 0;
+        const isPetal = season === "spring" && !isRain;
+        const isLeaf = season === "autumn";
+        const color = index % 2 === 0 ? primary : secondary;
+
+        return (
+          <mesh key={`${season}-${index}`} position={[seed.x, seed.y, seed.z]} scale={isLeaf ? [1.22, 0.65, 1] : undefined}>
+            {isRain ? <boxGeometry args={[0.014, 0.19, 0.014]} /> : null}
+            {isPetal || isLeaf ? <circleGeometry args={[seed.size, 12]} /> : null}
+            {season === "summer" || season === "winter" ? <sphereGeometry args={[seed.size, 12, 12]} /> : null}
+            <meshBasicMaterial
+              color={color}
+              transparent
+              opacity={season === "winter" ? 0.76 : 0.65}
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+}
+
+function GroundHalo({ primary, secondary }: Pick<PromoProduct["colors"], "primary" | "secondary">) {
+  return (
+    <group position={[0, -1.41, -0.45]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh>
+        <circleGeometry args={[1.12, 64]} />
+        <meshBasicMaterial color={primary} transparent opacity={0.1} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, 0, 0.008]}>
+        <ringGeometry args={[1.14, 1.17, 64]} />
+        <meshBasicMaterial color={secondary} transparent opacity={0.5} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, 0, -0.01]}>
+        <ringGeometry args={[1.35, 1.365, 64]} />
+        <meshBasicMaterial color={primary} transparent opacity={0.22} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+function SceneContent({
+  products = promoProducts,
+  timelineStartedAt = 0,
+  activeIndex = 0,
+  mode = "intro",
+  reducedMotion = false,
+}: PromoSceneProps) {
+  const activeProduct = products[activeIndex] ?? products[0] ?? promoProducts[0];
+  if (!activeProduct) return null;
+
+  const isOpening = mode === "intro";
+  const primary = isOpening ? "#e8e8e8" : activeProduct.colors.primary;
+  const secondary = isOpening ? "#d6b78e" : activeProduct.colors.secondary;
+
+  return (
+    <>
+      <ambientLight intensity={1.28} />
+      <directionalLight position={[3.8, 4.5, 4.8]} intensity={2.65} color="#ffffff" castShadow shadow-mapSize={[512, 512]} />
+      <pointLight position={[-2.7, 1.9, 2]} intensity={16} distance={7} color={primary} />
+      <pointLight position={[2.2, -1.1, 1.8]} intensity={10} distance={5.7} color={secondary} />
+      <SeasonalScatter season={activeProduct.season} primary={primary} secondary={secondary} reducedMotion={reducedMotion} />
+      <GroundHalo primary={primary} secondary={secondary} />
+      <Suspense fallback={null}>
+        <ProductDeck products={products} timelineStartedAt={timelineStartedAt} reducedMotion={reducedMotion} />
+      </Suspense>
     </>
   );
 }
@@ -327,13 +318,14 @@ export function PromoScene(props: PromoSceneProps) {
   return (
     <Canvas
       aria-hidden="true"
-      dpr={[1, 1.55]}
-      camera={{ position: [0, 0.03, 7.7], fov: 28, near: 0.1, far: 30 }}
+      shadows="percentage"
+      dpr={[1, 1.7]}
+      camera={{ position: [0, 0.03, 7.8], fov: 28, near: 0.1, far: 30 }}
       gl={{ alpha: true, antialias: true, powerPreference: "high-performance", stencil: false }}
       onCreated={({ gl }) => {
         gl.setClearColor(0x000000, 0);
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1.12;
+        gl.toneMappingExposure = 1.18;
       }}
     >
       <SceneContent {...props} />
