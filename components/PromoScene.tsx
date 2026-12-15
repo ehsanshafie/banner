@@ -80,7 +80,10 @@ function ProductCard({
     if (timeline.mode === "intro") {
       const time = timeline.elapsed / 1000;
       const centeredIndex = index - (totalProducts - 1) / 2;
-      const spread = Math.max(0.72, Math.min(0.86, 3.12 / totalProducts));
+      // Keep the opening composition readable even with all four products visible.
+      // A smaller card scale plus a wider horizontal arc prevents product photos
+      // from stacking on top of one another in a narrow banner.
+      const spread = Math.max(0.98, Math.min(1.14, 4.46 / totalProducts));
       const entryDelay = index * Math.min(0.16, 0.72 / totalProducts);
       const entry = easeOutQuart(clamp01((time - entryDelay) / 0.86));
       const departure = easeInQuart(clamp01((time - 2.38) / 0.95));
@@ -106,7 +109,7 @@ function ProductCard({
         lerp(index % 2 === 0 ? 1.5 : -1.5, centeredIndex * 0.2, entry) + departure * direction * 1.1,
         lerp(index % 2 === 0 ? 1.05 : -1.05, centeredIndex * 0.18, entry) + departure * direction * 1.2,
       );
-      group.current.scale.setScalar(lerp(0.18, 0.64, entry) * lerp(1, 0.14, departure));
+      group.current.scale.setScalar(lerp(0.12, 0.48, entry) * lerp(1, 0.14, departure));
       return;
     }
 
@@ -262,7 +265,7 @@ function SeasonalScatter({ season, primary, secondary, effectIntensity, reducedM
             <meshBasicMaterial
               color={color}
               transparent
-              opacity={season === "winter" ? 0.76 : 0.65}
+              opacity={season === "winter" ? 0.9 : 0.82}
               depthWrite={false}
               side={THREE.DoubleSide}
             />
@@ -312,8 +315,8 @@ function SceneContent({
     <>
       <ambientLight intensity={1.28} />
       <directionalLight position={[3.8, 4.5, 4.8]} intensity={2.65} color="#ffffff" castShadow shadow-mapSize={[512, 512]} />
-      <pointLight position={[-2.7, 1.9, 2]} intensity={16} distance={7} color={primary} />
-      <pointLight position={[2.2, -1.1, 1.8]} intensity={10} distance={5.7} color={secondary} />
+      <pointLight position={[-2.7, 1.9, 2]} intensity={20} distance={7} color={primary} />
+      <pointLight position={[2.2, -1.1, 1.8]} intensity={13} distance={5.7} color={secondary} />
       <SeasonalScatter
         season={activeProduct.season}
         primary={primary}

@@ -3,7 +3,7 @@ export type Season = "spring" | "summer" | "autumn" | "winter";
 export type PromoProduct = {
   /** A stable key for links, analytics, and the WebGL timeline. */
   id: string;
-  /** Product copy shown only after the seasonal opening sequence. */
+  /** Product copy shown only after the multi-product opening sequence. */
   title: string;
   category: string;
   /** A local or CDN product image. This image is the moving WebGL artwork. */
@@ -14,10 +14,8 @@ export type PromoProduct = {
   price: number;
   salePrice: number;
   discount: number;
-  /** Exactly one product is assigned to each season. */
+  /** Internal effect profile; no season label is shown in the widget UI. */
   season: Season;
-  seasonLabel: string;
-  seasonDetail: string;
   colors: {
     primary: string;
     secondary: string;
@@ -35,15 +33,13 @@ export const promoProducts: PromoProduct[] = [
   {
     id: "aurora-headphones",
     title: "هدفون Aurora Max",
-    category: "صدای بی‌مرز، در هوای بهاری",
+    category: "صدای فراگیر با حذف نویز هوشمند",
     image: "/products/aurora-headphones.webp",
     href: "#aurora-headphones",
     price: 19990000,
     salePrice: 16990000,
     discount: 15,
     season: "spring",
-    seasonLabel: "بهار",
-    seasonDetail: "بارانِ نرم و شکوفه",
     colors: {
       primary: "#c5efb4",
       secondary: "#f9a8c7",
@@ -54,15 +50,13 @@ export const promoProducts: PromoProduct[] = [
   {
     id: "velocity-runner",
     title: "کتانی Velocity Flow",
-    category: "سبک‌تر از یک روز بلند تابستانی",
+    category: "سبک، سریع و آماده‌ی مسیر",
     image: "/products/velocity-sneaker.webp",
     href: "#velocity-runner",
     price: 12490000,
     salePrice: 8990000,
     discount: 28,
     season: "summer",
-    seasonLabel: "تابستان",
-    seasonDetail: "نورِ گرم و ذرات آفتابی",
     colors: {
       primary: "#ffbe69",
       secondary: "#ff7f75",
@@ -73,15 +67,13 @@ export const promoProducts: PromoProduct[] = [
   {
     id: "ember-instant",
     title: "دوربین Ember Instant",
-    category: "هر قاب، یک خاطره‌ی پاییزی",
+    category: "هر قاب، یک خاطره‌ی ماندگار",
     image: "/products/ember-camera.webp",
     href: "#ember-instant",
     price: 14990000,
     salePrice: 11990000,
     discount: 20,
     season: "autumn",
-    seasonLabel: "پاییز",
-    seasonDetail: "برگ‌های مسی در حرکت",
     colors: {
       primary: "#e9985f",
       secondary: "#f1c56d",
@@ -92,15 +84,13 @@ export const promoProducts: PromoProduct[] = [
   {
     id: "solstice-watch",
     title: "ساعت Solstice S1",
-    category: "زمان، آرام و شفاف مثل زمستان",
+    category: "زمان هوشمند، همیشه همراه",
     image: "/products/solstice-watch.webp",
     href: "#solstice-watch",
     price: 15990000,
     salePrice: 12750000,
     discount: 20,
     season: "winter",
-    seasonLabel: "زمستان",
-    seasonDetail: "برف و نورِ یخی",
     colors: {
       primary: "#aee7f4",
       secondary: "#8ba8ff",

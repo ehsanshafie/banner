@@ -1,15 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { BannerAtmosphere, type AtmosphereMode, type EffectIntensity } from "@/components/BannerAtmosphere";
 import { PromoScene } from "@/components/PromoScene";
-import { promoProducts } from "@/lib/promo-products";
+import { promoProducts, type PromoProduct, type Season } from "@/lib/promo-products";
 import { getPromoLoopDuration, getPromoTimelineState, type PromoTimelineState } from "@/lib/promo-timeline";
 
 type BannerSize = "compact" | "balanced" | "showcase";
 type ProductLimit = "2" | "3" | "4";
 type MotionSpeed = "slow" | "normal" | "fast";
-type BackgroundMode = "seasonal" | "studio" | "midnight";
-type EffectIntensity = "soft" | "vivid";
+type GradientPreset = "seasonal" | "ember" | "electric" | "ocean" | "midnight" | "custom";
+
+type GradientConfig = {
+  start: string;
+  middle: string;
+  end: string;
+  angle: number;
+  focus: number;
+};
 
 type SettingChoice = {
   value: string;
@@ -43,10 +51,21 @@ const SPEED_CHOICES: SettingChoice[] = [
   { value: "fast", label: "سریع" },
 ];
 
-const BACKGROUND_CHOICES: SettingChoice[] = [
-  { value: "seasonal", label: "فصلی" },
-  { value: "studio", label: "استودیویی" },
-  { value: "midnight", label: "شب" },
+const GRADIENT_CHOICES: SettingChoice[] = [
+  { value: "seasonal", label: "خودکار" },
+  { value: "ember", label: "کهربایی" },
+  { value: "electric", label: "الکتریک" },
+  { value: "ocean", label: "اقیانوسی" },
+  { value: "midnight", label: "نیمه‌شب" },
+  { value: "custom", label: "سفارشی" },
+];
+
+const SCATTER_CHOICES: SettingChoice[] = [
+  { value: "prism", label: "پریسم" },
+  { value: "spark", label: "جرقه" },
+  { value: "ribbons", label: "روبان" },
+  { value: "orbit", label: "مدار" },
+  { value: "confetti", label: "کاغذی" },
 ];
 
 const EFFECT_CHOICES: SettingChoice[] = [
@@ -58,6 +77,28 @@ const SPEED_MULTIPLIER: Record<MotionSpeed, number> = {
   slow: 0.74,
   normal: 1,
   fast: 1.32,
+};
+
+const OPENING_GRADIENT: GradientConfig = {
+  start: "#160f0b",
+  middle: "#5e2a17",
+  end: "#0b1118",
+  angle: 78,
+  focus: 82,
+};
+
+const SEASON_GRADIENTS: Record<Season, GradientConfig> = {
+  spring: { start: "#09251e", middle: "#1a5e43", end: "#102a24", angle: 76, focus: 83 },
+  summer: { start: "#32170c", middle: "#a94c16", end: "#2a160d", angle: 76, focus: 83 },
+  autumn: { start: "#2e120b", middle: "#8b3317", end: "#25100c", angle: 76, focus: 83 },
+  winter: { start: "#061827", middle: "#0b4c71", end: "#07121d", angle: 76, focus: 83 },
+};
+
+const GRADIENT_PRESET_VALUES: Record<Exclude<GradientPreset, "seasonal" | "custom">, GradientConfig> = {
+  ember: { start: "#190907", middle: "#c44717", end: "#4a140a", angle: 68, focus: 81 },
+  electric: { start: "#090523", middle: "#3a1daf", end: "#007fbd", angle: 116, focus: 76 },
+  ocean: { start: "#031c2d", middle: "#006f86", end: "#1eb3a6", angle: 78, focus: 84 },
+  midnight: { start: "#04050b", middle: "#14203d", end: "#280c3b", angle: 118, focus: 80 },
 };
 
 function formatPrice(price: number) {
@@ -89,7 +130,74 @@ function SettingGroup({ title, value, choices, onChange }: SettingGroupProps) {
   );
 }
 
-export function TopPromoBanner() {
+type GradientLabProps = {
+  value: GradientConfig;
+  onColorChange: (key: "start" | "middle" | "end", value: string) => void;
+  onNumberChange: (key: "angle" | "focus", value: number) => void;
+};
+
+function GradientLab({ value, onColorChange, onNumberChange }: GradientLabProps) {
+  const colors: Array<{ key: "start" | "middle" | "end"; label: string }> = [
+    { key: "start", label: "شروع" },
+    { key: "middle", label: "میانه" },
+    { key: "end", label: "پایان" },
+  ];
+
+  return (
+    <div className="gradient-lab">
+      <div className="gradient-lab__header">
+        <span>GRADIENT LAB</span>
+        <strong>ویرایش کامل رنگ و زاویه</strong>
+      </div>
+      <div className="gradient-lab__controls">
+        <div className="gradient-colors">
+          {colors.map((color) => (
+            <label className="gradient-color" key={color.key}>
+              <span>{color.label}</span>
+              <input
+                type="color"
+                value={value[color.key]}
+                aria-label={`رنگ ${color.label} گرادینت`}
+                onChange={(event) => onColorChange(color.key, event.target.value)}
+              />
+              <output>{value[color.key]}</output>
+            </label>
+          ))}
+        </div>
+        <label className="gradient-range">
+          <span>زاویه <output>{value.angle}°</output></span>
+          <input
+            type="range"
+            min="0"
+            max="360"
+            value={value.angle}
+            onChange={(event) => onNumberChange("angle", Number(event.target.value))}
+          />
+        </label>
+        <label className="gradient-range">
+          <span>کانون نور <output>{value.focus}%</output></span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={value.focus}
+            onChange={(event) => onNumberChange("focus", Number(event.target.value))}
+          />
+        </label>
+      </div>
+    </div>
+  );
+}
+
+export type TopPromoBannerProps = {
+  /** Replace the demo catalogue with product data from the host storefront/CMS. */
+  products?: PromoProduct[];
+  /** Keep the visual studio in the demo, disable it in a production storefront. */
+  showControls?: boolean;
+};
+
+export function TopPromoBanner({ products: productItems = promoProducts, showControls = true }: TopPromoBannerProps) {
+  const availableProducts = productItems.length ? productItems : promoProducts;
   const [reducedMotion, setReducedMotion] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [timelineStartedAt, setTimelineStartedAt] = useState(0);
@@ -97,10 +205,13 @@ export function TopPromoBanner() {
   const [bannerSize, setBannerSize] = useState<BannerSize>("balanced");
   const [productLimit, setProductLimit] = useState<ProductLimit>("4");
   const [motionSpeed, setMotionSpeed] = useState<MotionSpeed>("normal");
-  const [backgroundMode, setBackgroundMode] = useState<BackgroundMode>("seasonal");
+  const [gradientPreset, setGradientPreset] = useState<GradientPreset>("seasonal");
+  const [gradientConfig, setGradientConfig] = useState<GradientConfig>(GRADIENT_PRESET_VALUES.ember);
+  const [scatterMode, setScatterMode] = useState<AtmosphereMode>("prism");
   const [effectIntensity, setEffectIntensity] = useState<EffectIntensity>("vivid");
 
-  const activeProducts = useMemo(() => promoProducts.slice(0, Number(productLimit)), [productLimit]);
+  const productChoices = useMemo(() => PRODUCT_CHOICES.filter((choice) => Number(choice.value) <= availableProducts.length), [availableProducts.length]);
+  const activeProducts = useMemo(() => availableProducts.slice(0, Math.min(Number(productLimit), availableProducts.length)), [availableProducts, productLimit]);
   const animationSpeed = SPEED_MULTIPLIER[motionSpeed];
 
   const restartTimeline = useCallback(() => {
@@ -147,31 +258,66 @@ export function TopPromoBanner() {
   const isOpening = timeline.mode === "intro";
   const product = activeProducts[timeline.index] ?? activeProducts[0];
   const loopSeconds = Math.round(getPromoLoopDuration(activeProducts.length, animationSpeed) / 1000);
+  const resolvedGradient = gradientPreset === "seasonal" ? (isOpening ? OPENING_GRADIENT : SEASON_GRADIENTS[product.season]) : gradientConfig;
   const colorVariables = useMemo(
     () =>
       ({
-        "--promo-primary": isOpening ? "#efe5d5" : product.colors.primary,
-        "--promo-secondary": isOpening ? "#d69d72" : product.colors.secondary,
+        "--promo-primary": isOpening ? "#ffd59d" : product.colors.primary,
+        "--promo-secondary": isOpening ? "#ff7e47" : product.colors.secondary,
         "--promo-surface": isOpening ? "#2f241d" : product.colors.surface,
-        "--promo-glow": isOpening ? "rgba(236, 173, 107, 0.4)" : product.colors.glow,
+        "--promo-glow": isOpening ? "rgba(255, 112, 56, 0.52)" : product.colors.glow,
+        "--gradient-start": resolvedGradient.start,
+        "--gradient-middle": resolvedGradient.middle,
+        "--gradient-end": resolvedGradient.end,
+        "--gradient-angle": `${resolvedGradient.angle}deg`,
+        "--gradient-focus": `${resolvedGradient.focus}%`,
       }) as CSSProperties,
-    [isOpening, product],
+    [isOpening, product, resolvedGradient],
   );
 
-  const destination = isOpening ? "#seasonal-edit" : product.href;
-  const ariaLabel = isOpening ? "مشاهده مجموعه چهار فصل" : `مشاهده ${product.title}`;
-  const stageLabel = isOpening ? `ورود گروهی ${activeProducts.length} محصول` : `${product.seasonLabel} · ${product.title}`;
-  const openingTitle = activeProducts.length === 4 ? "چهار فصل، چهار انتخاب تازه" : `${priceFormatter.format(activeProducts.length)} محصول، یک ورود سینمایی`;
+  const destination = isOpening ? "#featured-products" : product.href;
+  const ariaLabel = isOpening ? "مشاهده محصولات ویژه" : `مشاهده ${product.title}`;
+  const openingTitle = "انتخاب‌های تازه، با عمق واقعی";
+
+  const updateGradientColor = (key: "start" | "middle" | "end", value: string) => {
+    setGradientPreset("custom");
+    setGradientConfig((current) => ({ ...current, [key]: value }));
+  };
+
+  const updateGradientNumber = (key: "angle" | "focus", value: number) => {
+    setGradientPreset("custom");
+    setGradientConfig((current) => ({ ...current, [key]: value }));
+  };
+
+  const selectGradientPreset = (value: string) => {
+    const preset = value as GradientPreset;
+    setGradientPreset(preset);
+    if (preset !== "seasonal" && preset !== "custom") {
+      setGradientConfig(GRADIENT_PRESET_VALUES[preset]);
+    }
+  };
+
+  const resetStudio = () => {
+    setBannerSize("balanced");
+    setProductLimit("4");
+    setMotionSpeed("normal");
+    setGradientPreset("seasonal");
+    setGradientConfig(GRADIENT_PRESET_VALUES.ember);
+    setScatterMode("prism");
+    setEffectIntensity("vivid");
+    restartTimeline();
+  };
 
   return (
     <>
       <section
-        className={`promo-banner promo-banner--${isOpening ? "opening" : product.season} promo-banner--size-${bannerSize} promo-banner--background-${backgroundMode} promo-banner--effects-${effectIntensity}`}
+        className={`promo-banner promo-banner--size-${bannerSize} promo-banner--effects-${effectIntensity}`}
         style={colorVariables}
-        aria-label="پیشنهادهای فصلی سه‌بعدی"
+        aria-label="بنر تبلیغاتی سه‌بعدی محصولات ویژه"
       >
         <a className="promo-link" href={destination} aria-label={ariaLabel}>
           <div className="promo-background" aria-hidden="true" />
+          <BannerAtmosphere mode={scatterMode} intensity={effectIntensity} />
           <div className="promo-stage" aria-hidden="true">
             {isMounted ? (
               <PromoScene
@@ -191,18 +337,11 @@ export function TopPromoBanner() {
           <div className="promo-copy" aria-live="polite">
             {isOpening ? (
               <div className="promo-opening" key={`opening-${activeProducts.length}`}>
-                <span className="season-kicker">SEASONAL EDITION · 0{activeProducts.length}</span>
                 <strong>{openingTitle}</strong>
-                <span>تصویرها را در حرکت ببین؛ بعد هر محصول را جدا کشف کن.</span>
+                <span>{priceFormatter.format(activeProducts.length)} محصول وارد می‌شوند؛ سپس هر کدام جدا نمایش داده می‌شود.</span>
               </div>
             ) : (
               <div className="promo-product-copy" key={product.id}>
-                <div className="season-meta">
-                  <span className="season-marker" />
-                  <span>{product.seasonLabel}</span>
-                  <i />
-                  <span>{product.seasonDetail}</span>
-                </div>
                 <div className="product-row">
                   <span className="product-title">
                     <strong>{product.title}</strong>
@@ -224,43 +363,27 @@ export function TopPromoBanner() {
           </div>
 
           <span className="promo-cta" aria-hidden="true">
-            <span>{isOpening ? "شروع سفر" : "مشاهده محصول"}</span>
+            <span>{isOpening ? "مشاهده مجموعه" : "مشاهده محصول"}</span>
             <svg viewBox="0 0 20 20" fill="none">
               <path d="M4 10h11M11 5l5 5-5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </span>
         </a>
-
-        <div className="season-rail" aria-hidden="true">
-          {activeProducts.map((seasonProduct, index) => (
-            <span className={timeline.mode === "product" && index === timeline.index ? "is-active" : undefined} key={seasonProduct.id}>
-              {seasonProduct.seasonLabel}
-            </span>
-          ))}
-        </div>
-        <span className="promo-stage-status" aria-hidden="true">
-          {stageLabel}
-        </span>
       </section>
 
-      <aside className="promo-studio-controls" aria-label="تنظیمات کامل پیش‌نمایش بنر">
+      {showControls ? <aside className="promo-studio-controls" aria-label="تنظیمات کامل پیش‌نمایش بنر">
         <div className="studio-controls__intro">
-          <span className="studio-controls__eyebrow">BANNER STUDIO</span>
-          <strong>تنظیمات زنده‌ی بنر</strong>
-          <small>هر تغییر، لوپ سه‌بعدی را از ابتدا و با تنظیم جدید اجرا می‌کند.</small>
+          <span className="studio-controls__eyebrow">WIDGET STUDIO</span>
+          <strong>تنظیمات زنده‌ی ویجت</strong>
+          <small>هر تغییر بلافاصله در صحنه اعمال می‌شود؛ تعداد محصول و سرعت، لوپ را تمیز از ابتدا اجرا می‌کنند.</small>
         </div>
 
         <div className="studio-controls__grid">
-          <SettingGroup
-            title="ارتفاع بنر"
-            value={bannerSize}
-            choices={SIZE_CHOICES}
-            onChange={(value) => setBannerSize(value as BannerSize)}
-          />
+          <SettingGroup title="ارتفاع بنر" value={bannerSize} choices={SIZE_CHOICES} onChange={(value) => setBannerSize(value as BannerSize)} />
           <SettingGroup
             title="تعداد محصول"
-            value={productLimit}
-            choices={PRODUCT_CHOICES}
+            value={String(activeProducts.length)}
+            choices={productChoices}
             onChange={(value) => {
               setProductLimit(value as ProductLimit);
               restartTimeline();
@@ -275,37 +398,20 @@ export function TopPromoBanner() {
               restartTimeline();
             }}
           />
-          <SettingGroup
-            title="پس‌زمینه"
-            value={backgroundMode}
-            choices={BACKGROUND_CHOICES}
-            onChange={(value) => setBackgroundMode(value as BackgroundMode)}
-          />
-          <SettingGroup
-            title="شدت افکت"
-            value={effectIntensity}
-            choices={EFFECT_CHOICES}
-            onChange={(value) => setEffectIntensity(value as EffectIntensity)}
-          />
+          <SettingGroup title="پالت گرادینت" value={gradientPreset} choices={GRADIENT_CHOICES} onChange={selectGradientPreset} />
+          <SettingGroup title="پراکندگی سراسر بنر" value={scatterMode} choices={SCATTER_CHOICES} onChange={(value) => setScatterMode(value as AtmosphereMode)} />
+          <SettingGroup title="شدت افکت" value={effectIntensity} choices={EFFECT_CHOICES} onChange={(value) => setEffectIntensity(value as EffectIntensity)} />
         </div>
 
+        <GradientLab value={gradientConfig} onColorChange={updateGradientColor} onNumberChange={updateGradientNumber} />
+
         <div className="studio-controls__footer">
-          <span>{activeProducts.length} محصول · چرخه {loopSeconds} ثانیه‌ای · {stageLabel}</span>
-          <button
-            type="button"
-            onClick={() => {
-              setBannerSize("balanced");
-              setProductLimit("4");
-              setMotionSpeed("normal");
-              setBackgroundMode("seasonal");
-              setEffectIntensity("vivid");
-              restartTimeline();
-            }}
-          >
+          <span>{activeProducts.length} محصول · چرخه {loopSeconds} ثانیه‌ای · عکس‌های JPG / WebP / PNG همگی قابل استفاده‌اند.</span>
+          <button type="button" onClick={resetStudio}>
             بازنشانی
           </button>
         </div>
-      </aside>
+      </aside> : null}
     </>
   );
 }
