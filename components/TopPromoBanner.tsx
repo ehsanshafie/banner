@@ -371,7 +371,8 @@ export function TopPromoBanner({ products: productItems = promoProducts, showCon
         </a>
       </section>
 
-      {showControls ? <aside className="promo-studio-controls" aria-label="تنظیمات کامل پیش‌نمایش بنر">
+      {showControls ? (
+        <aside className="promo-studio-controls" aria-label="تنظیمات کامل پیش‌نمایش بنر">
         <div className="studio-controls__intro">
           <span className="studio-controls__eyebrow">WIDGET STUDIO</span>
           <strong>تنظیمات زنده‌ی ویجت</strong>
@@ -411,7 +412,8 @@ export function TopPromoBanner({ products: productItems = promoProducts, showCon
             بازنشانی
           </button>
         </div>
-      </aside> : null}
+        </aside>
+      ) : null}
     </>
   );
 }
