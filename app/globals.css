@@ -25,6 +25,10 @@ button {
   font: inherit;
 }
 
+button {
+  border: 0;
+}
+
 .blank-page {
   min-height: 100svh;
   background: #fff;
@@ -41,6 +45,7 @@ button {
 }
 
 .promo-banner {
+  --banner-height: 116px;
   --promo-primary: #efe5d5;
   --promo-secondary: #d69d72;
   --promo-surface: #2f241d;
@@ -48,10 +53,18 @@ button {
   position: relative;
   isolation: isolate;
   inline-size: 100%;
-  block-size: 116px;
+  block-size: var(--banner-height);
   overflow: hidden;
   background: #10100f;
   box-shadow: 0 10px 28px rgba(17, 16, 15, 0.14);
+}
+
+.promo-banner--size-compact {
+  --banner-height: 94px;
+}
+
+.promo-banner--size-showcase {
+  --banner-height: 150px;
 }
 
 .promo-banner::before,
@@ -65,21 +78,21 @@ button {
 
 .promo-banner::before {
   inset: 0;
-  opacity: 0.19;
+  opacity: 0.2;
   background-image: linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
   background-size: 20px 20px;
-  mask-image: linear-gradient(90deg, transparent 0%, #000 28%, #000 74%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 27%, #000 76%, transparent 100%);
 }
 
 .promo-banner::after {
-  inset-block: -80%;
-  inset-inline-start: 38%;
+  inset-block: -82%;
+  right: 30%;
   inline-size: 24%;
-  opacity: 0.34;
+  opacity: 0.36;
   background: linear-gradient(90deg, transparent, var(--promo-primary), transparent);
   filter: blur(24px);
-  transform: rotate(18deg);
+  transform: rotate(-18deg);
   animation: light-sweep 8s ease-in-out infinite alternate;
 }
 
@@ -90,10 +103,10 @@ button {
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(circle at 18% 52%, var(--promo-glow), transparent 27%),
-    radial-gradient(circle at 42% 138%, color-mix(in srgb, var(--promo-secondary) 25%, transparent), transparent 30%),
-    radial-gradient(circle at 85% -42%, color-mix(in srgb, var(--promo-primary) 18%, transparent), transparent 39%),
-    linear-gradient(104deg, #10110f 0%, #181a16 48%, #11120f 100%);
+    radial-gradient(circle at 83% 52%, var(--promo-glow), transparent 28%),
+    radial-gradient(circle at 55% 135%, color-mix(in srgb, var(--promo-secondary) 25%, transparent), transparent 32%),
+    radial-gradient(circle at 12% -42%, color-mix(in srgb, var(--promo-primary) 18%, transparent), transparent 39%),
+    linear-gradient(76deg, #10110f 0%, #181a16 47%, #11120f 100%);
   transition: background 800ms ease;
 }
 
@@ -106,7 +119,7 @@ button {
 }
 
 .promo-background::before {
-  inset-inline-start: 18%;
+  right: 10%;
   inset-block-start: 18%;
   inline-size: 30vw;
   block-size: 30vw;
@@ -119,7 +132,7 @@ button {
 }
 
 .promo-background::after {
-  inset-inline-end: 16%;
+  left: 14%;
   inset-block-end: -75%;
   inline-size: 32vw;
   block-size: 24vw;
@@ -132,40 +145,60 @@ button {
 
 .promo-banner--spring .promo-background {
   background:
-    radial-gradient(circle at 18% 52%, rgba(114, 212, 161, 0.46), transparent 27%),
-    radial-gradient(circle at 60% 110%, rgba(252, 162, 199, 0.18), transparent 30%),
-    linear-gradient(103deg, #13251d 0%, #24392b 47%, #14251f 100%);
+    radial-gradient(circle at 84% 52%, rgba(114, 212, 161, 0.48), transparent 29%),
+    radial-gradient(circle at 48% 110%, rgba(252, 162, 199, 0.19), transparent 31%),
+    linear-gradient(76deg, #13251d 0%, #24392b 47%, #14251f 100%);
 }
 
 .promo-banner--summer .promo-background {
   background:
-    radial-gradient(circle at 18% 52%, rgba(255, 172, 76, 0.48), transparent 28%),
-    radial-gradient(circle at 67% 110%, rgba(255, 110, 94, 0.21), transparent 32%),
-    linear-gradient(103deg, #301e12 0%, #4b2e17 50%, #2b1b12 100%);
+    radial-gradient(circle at 84% 52%, rgba(255, 172, 76, 0.49), transparent 29%),
+    radial-gradient(circle at 48% 110%, rgba(255, 110, 94, 0.21), transparent 32%),
+    linear-gradient(76deg, #301e12 0%, #4b2e17 50%, #2b1b12 100%);
 }
 
 .promo-banner--autumn .promo-background {
   background:
-    radial-gradient(circle at 18% 52%, rgba(215, 103, 44, 0.49), transparent 28%),
-    radial-gradient(circle at 62% 110%, rgba(237, 183, 81, 0.18), transparent 32%),
-    linear-gradient(103deg, #281610 0%, #442119 49%, #261510 100%);
+    radial-gradient(circle at 84% 52%, rgba(215, 103, 44, 0.5), transparent 29%),
+    radial-gradient(circle at 48% 110%, rgba(237, 183, 81, 0.19), transparent 32%),
+    linear-gradient(76deg, #281610 0%, #442119 49%, #261510 100%);
 }
 
 .promo-banner--winter .promo-background {
   background:
-    radial-gradient(circle at 18% 52%, rgba(89, 191, 237, 0.45), transparent 27%),
-    radial-gradient(circle at 64% 110%, rgba(147, 149, 255, 0.2), transparent 31%),
-    linear-gradient(103deg, #071a2b 0%, #0c2b42 48%, #071726 100%);
+    radial-gradient(circle at 84% 52%, rgba(89, 191, 237, 0.47), transparent 29%),
+    radial-gradient(circle at 48% 110%, rgba(147, 149, 255, 0.2), transparent 32%),
+    linear-gradient(76deg, #071a2b 0%, #0c2b42 48%, #071726 100%);
+}
+
+.promo-banner--background-studio .promo-background {
+  background:
+    radial-gradient(circle at 82% 48%, color-mix(in srgb, var(--promo-primary) 34%, transparent), transparent 30%),
+    radial-gradient(circle at 28% 118%, color-mix(in srgb, var(--promo-secondary) 18%, transparent), transparent 35%),
+    linear-gradient(78deg, #191a1b, color-mix(in srgb, var(--promo-surface) 28%, #1f2022), #161718);
+}
+
+.promo-banner--background-midnight .promo-background {
+  background:
+    radial-gradient(circle at 82% 50%, color-mix(in srgb, var(--promo-primary) 23%, transparent), transparent 27%),
+    radial-gradient(circle at 28% 116%, color-mix(in srgb, var(--promo-secondary) 11%, transparent), transparent 33%),
+    linear-gradient(78deg, #05070b, #101521 53%, #07090d);
+}
+
+.promo-banner--effects-soft::after,
+.promo-banner--effects-soft .promo-background::after {
+  opacity: 0.14;
+}
+
+.promo-banner--effects-soft .promo-background::before {
+  opacity: 0.28;
 }
 
 .promo-link {
   position: relative;
   z-index: 2;
-  display: flex;
-  align-items: center;
+  display: block;
   block-size: 100%;
-  min-inline-size: 0;
-  padding-inline: clamp(20px, 4.8vw, 78px);
   color: #fff;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
@@ -173,13 +206,13 @@ button {
 
 .promo-stage {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   inset-block: 0;
-  inset-inline-start: clamp(-32px, -1vw, 0px);
-  inline-size: min(46vw, 630px);
+  right: clamp(-26px, -1vw, 0px);
+  inline-size: min(47vw, 650px);
   overflow: hidden;
   pointer-events: none;
-  mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 83%, transparent 100%);
+  mask-image: linear-gradient(270deg, transparent 0%, #000 8%, #000 84%, transparent 100%);
 }
 
 .promo-stage canvas {
@@ -198,20 +231,26 @@ button {
 }
 
 .promo-copy {
-  position: relative;
-  z-index: 3;
-  inline-size: min(47vw, 570px);
+  position: absolute;
+  z-index: 4;
+  left: clamp(22px, 5.8vw, 94px);
+  inset-block-start: 50%;
+  inline-size: min(42vw, 565px);
   min-inline-size: 0;
+  transform: translateY(-50%);
+  direction: rtl;
+  text-align: right;
 }
 
 .promo-opening,
 .promo-product-copy {
-  animation: copy-in 520ms cubic-bezier(0.21, 0.72, 0.2, 1) both;
+  animation: copy-in 540ms cubic-bezier(0.21, 0.72, 0.2, 1) both;
 }
 
 .promo-opening {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 5px;
 }
 
@@ -223,7 +262,7 @@ button {
   font-size: 9px;
   font-weight: 800;
   line-height: 1.1;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.1em;
 }
 
 .season-kicker {
@@ -253,7 +292,6 @@ button {
 
 .season-meta {
   gap: 6px;
-  direction: rtl;
   letter-spacing: 0;
 }
 
@@ -361,15 +399,15 @@ button {
 }
 
 .promo-cta {
-  position: relative;
-  z-index: 4;
+  position: absolute;
+  z-index: 5;
+  left: clamp(22px, 5.8vw, 94px);
+  inset-block-end: 15px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  flex: 0 0 auto;
-  min-block-size: 35px;
-  margin-inline-start: clamp(18px, 3vw, 54px);
+  min-block-size: 34px;
   padding-inline: 13px 11px;
   border: 1px solid color-mix(in srgb, var(--promo-primary) 50%, rgba(255, 255, 255, 0.22));
   border-radius: 999px;
@@ -388,11 +426,33 @@ button {
   transition: transform 220ms ease;
 }
 
+.promo-banner:not(.promo-banner--size-showcase) .promo-cta {
+  display: none;
+}
+
+.promo-banner--size-compact .promo-copy {
+  inset-block-start: 50%;
+}
+
+.promo-banner--size-compact .promo-opening > span:last-child,
+.promo-banner--size-compact .product-title small {
+  display: none;
+}
+
+.promo-banner--size-showcase .promo-opening strong {
+  font-size: clamp(18px, 1.8vw, 23px);
+}
+
+.promo-banner--size-showcase .product-title strong,
+.promo-banner--size-showcase .sale-price {
+  font-size: clamp(17px, 1.65vw, 20px);
+}
+
 .season-rail {
   position: absolute;
   z-index: 5;
-  inset-inline-start: clamp(18px, 3.6vw, 58px);
-  inset-block-end: 10px;
+  left: clamp(22px, 5.8vw, 94px);
+  inset-block-end: 12px;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -402,6 +462,10 @@ button {
   font-weight: 700;
   line-height: 1;
   pointer-events: none;
+}
+
+.promo-banner:not(.promo-banner--size-compact) .season-rail {
+  display: none;
 }
 
 .season-rail span {
@@ -430,6 +494,18 @@ button {
   box-shadow: 0 0 9px var(--promo-primary);
 }
 
+.promo-stage-status {
+  position: absolute;
+  z-index: 5;
+  right: clamp(20px, 3vw, 52px);
+  inset-block-end: 12px;
+  color: rgba(255, 255, 255, 0.54);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+}
+
 .promo-link:focus-visible {
   outline: 2px solid #fff;
   outline-offset: -3px;
@@ -447,52 +523,195 @@ button {
   }
 }
 
-@media (max-width: 860px) {
-  .promo-banner {
-    block-size: 120px;
+.promo-studio-controls {
+  display: grid;
+  grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
+  gap: 16px 24px;
+  inline-size: min(calc(100% - 28px), 1360px);
+  margin: 14px auto 28px;
+  padding: 16px;
+  border: 1px solid #e9e7e3;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #ffffff, #fbfaf8);
+  box-shadow: 0 14px 34px rgba(41, 31, 20, 0.07), inset 0 1px #fff;
+  color: #2a2723;
+}
+
+.studio-controls__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.studio-controls__eyebrow {
+  color: #8e745b;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+
+.studio-controls__intro strong {
+  color: #25211e;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.studio-controls__intro small {
+  color: #7a746d;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.studio-controls__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.studio-setting {
+  min-inline-size: 0;
+  padding: 10px;
+  border: 1px solid #ece9e4;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.studio-setting__title {
+  display: block;
+  margin-block-end: 8px;
+  color: #6d655d;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.studio-setting__choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.studio-setting__choices button {
+  min-inline-size: 0;
+  min-block-size: 28px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: #f4f1ed;
+  color: #766e66;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.15;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.studio-setting__choices button:hover {
+  border-color: #dcd3c9;
+  transform: translateY(-1px);
+}
+
+.studio-setting__choices button.is-selected {
+  border-color: #53382a;
+  background: #2b2521;
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(57, 38, 24, 0.14);
+}
+
+.studio-setting__choices button:focus-visible,
+.studio-controls__footer button:focus-visible {
+  outline: 2px solid #3d90ff;
+  outline-offset: 2px;
+}
+
+.studio-controls__footer {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block-start: 4px;
+  border-block-start: 1px solid #eeeae5;
+  color: #81796f;
+  font-size: 10px;
+}
+
+.studio-controls__footer button {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1px solid #ded7cf;
+  border-radius: 7px;
+  background: #fff;
+  color: #564d45;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.studio-controls__footer button:hover {
+  border-color: #8d7868;
+  background: #f8f5f1;
+}
+
+@media (max-width: 1020px) {
+  .promo-copy {
+    inline-size: min(43vw, 450px);
   }
 
   .promo-stage {
-    inset-inline-start: -50px;
-    inline-size: 52vw;
-    mask-image: linear-gradient(90deg, transparent 0%, #000 15%, #000 82%, transparent 100%);
+    inline-size: 51vw;
   }
 
-  .promo-copy {
-    inline-size: min(52vw, 490px);
+  .promo-studio-controls {
+    grid-template-columns: 1fr;
   }
 
-  .promo-cta {
-    margin-inline-start: 14px;
+  .studio-controls__grid {
+    grid-template-columns: repeat(5, minmax(120px, 1fr));
+    overflow-x: auto;
+    padding-block-end: 4px;
+  }
+
+  .studio-setting {
+    min-inline-size: 120px;
   }
 }
 
 @media (max-width: 640px) {
-  .promo-banner {
-    block-size: 122px;
+  .promo-banner--size-compact {
+    --banner-height: 104px;
+  }
+
+  .promo-banner--size-balanced {
+    --banner-height: 126px;
+  }
+
+  .promo-banner--size-showcase {
+    --banner-height: 158px;
   }
 
   .promo-banner::after {
-    inset-inline-start: 43%;
-    inline-size: 32%;
-  }
-
-  .promo-link {
-    padding-inline: 15px;
+    right: 20%;
+    inline-size: 34%;
   }
 
   .promo-stage {
-    inset-inline-start: -58px;
-    inline-size: 57vw;
-    mask-image: linear-gradient(90deg, transparent 0%, #000 17%, #000 82%, transparent 100%);
+    right: -30px;
+    inline-size: 54vw;
+    mask-image: linear-gradient(270deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
   }
 
   .promo-copy {
-    inline-size: calc(100% - clamp(147px, 41vw, 250px));
+    left: 13px;
+    inline-size: calc(100% - 192px);
   }
 
   .promo-opening {
-    gap: 6px;
+    gap: 5px;
   }
 
   .season-kicker {
@@ -500,12 +719,10 @@ button {
   }
 
   .promo-opening strong {
-    max-inline-size: 205px;
     font-size: 14px;
   }
 
   .promo-opening > span:last-child {
-    max-inline-size: 205px;
     font-size: 9px;
     line-height: 1.4;
   }
@@ -572,44 +789,96 @@ button {
     font-size: 7px;
   }
 
-  .promo-cta {
+  .promo-cta,
+  .season-rail {
     display: none;
   }
 
-  .season-rail {
-    inset-inline-start: 12px;
+  .promo-stage-status {
+    right: 14px;
     inset-block-end: 9px;
-    gap: 5px;
+    max-inline-size: 115px;
+    overflow: hidden;
     font-size: 7px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .season-rail span {
-    gap: 3px;
+  .promo-banner--size-compact .promo-copy {
+    inline-size: calc(100% - 176px);
+  }
+
+  .promo-banner--size-compact .promo-opening strong,
+  .promo-banner--size-compact .product-title strong {
+    font-size: 12px;
+  }
+
+  .promo-banner--size-showcase .promo-copy {
+    inline-size: calc(100% - 200px);
+  }
+
+  .promo-banner--size-showcase .promo-opening strong {
+    font-size: 16px;
+  }
+
+  .promo-banner--size-showcase .product-title strong,
+  .promo-banner--size-showcase .sale-price {
+    font-size: 14px;
+  }
+
+  .promo-studio-controls {
+    inline-size: calc(100% - 20px);
+    margin-block: 10px 20px;
+    padding: 13px;
+    border-radius: 15px;
+    gap: 12px;
+  }
+
+  .studio-controls__intro small {
+    font-size: 9px;
+  }
+
+  .studio-controls__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .studio-setting {
+    min-inline-size: 0;
+    padding: 9px;
+  }
+
+  .studio-setting:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .studio-controls__footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 9px;
   }
 }
 
-@media (max-width: 380px) {
-  .promo-copy {
-    inline-size: calc(100% - 139px);
+@media (max-width: 365px) {
+  .promo-stage {
+    right: -38px;
+    inline-size: 57vw;
   }
 
-  .promo-stage {
-    inset-inline-start: -66px;
-    inline-size: 61vw;
+  .promo-copy {
+    inline-size: calc(100% - 176px);
   }
 
   .promo-opening > span:last-child,
   .product-title small,
-  .season-rail {
+  .season-meta span:last-child {
     display: none;
   }
 
-  .promo-opening strong {
-    font-size: 13px;
-  }
-
+  .promo-opening strong,
   .product-title strong {
-    font-size: 12px;
+    font-size: 11px;
   }
 
   .price-topline del {
@@ -630,8 +899,8 @@ button {
 
   .promo-cta,
   .promo-cta svg,
-  .season-rail span,
-  .season-rail span::before {
+  .studio-setting__choices button,
+  .studio-controls__footer button {
     transition-duration: 0.01ms;
   }
 }
@@ -639,29 +908,29 @@ button {
 @keyframes copy-in {
   from {
     opacity: 0;
-    transform: translateY(7px);
+    transform: translate3d(-12px, 7px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes light-sweep {
   from {
-    translate: -18% 5%;
+    translate: 18% 5%;
   }
   to {
-    translate: 24% -8%;
+    translate: -24% -8%;
   }
 }
 
 @keyframes slow-orbit {
   from {
-    transform: translate3d(-4%, -8%, 0) scale(0.88);
+    transform: translate3d(4%, -8%, 0) scale(0.88);
   }
   to {
-    transform: translate3d(8%, 4%, 0) scale(1.1);
+    transform: translate3d(-8%, 4%, 0) scale(1.1);
   }
 }
 

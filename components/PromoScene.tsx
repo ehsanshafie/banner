@@ -12,6 +12,8 @@ type PromoSceneProps = {
   timelineStartedAt: number;
   activeIndex: number;
   mode: "intro" | "product";
+  animationSpeed: number;
+  effectIntensity: "soft" | "vivid";
   reducedMotion: boolean;
 };
 
@@ -19,7 +21,9 @@ type ProductCardProps = {
   product: PromoProduct;
   texture: THREE.Texture;
   index: number;
+  totalProducts: number;
   timelineStartedAt: number;
+  animationSpeed: number;
   reducedMotion: boolean;
 };
 
@@ -27,29 +31,9 @@ type SeasonalScatterProps = {
   season: Season;
   primary: string;
   secondary: string;
+  effectIntensity: "soft" | "vivid";
   reducedMotion: boolean;
 };
-
-const PACK_OFFSETS: ReadonlyArray<readonly [number, number, number]> = [
-  [-1.14, 0.2, 0.12],
-  [-0.39, -0.11, 0.4],
-  [0.4, 0.11, 0.32],
-  [1.12, -0.18, 0.1],
-];
-
-const PACK_ROTATIONS: ReadonlyArray<readonly [number, number, number]> = [
-  [0.09, -0.34, -0.26],
-  [-0.06, -0.12, -0.09],
-  [0.06, 0.14, 0.1],
-  [-0.08, 0.37, 0.28],
-];
-
-const SCATTER_VECTORS: ReadonlyArray<readonly [number, number, number]> = [
-  [-3.9, 1.46, -1.2],
-  [-2.8, -1.85, -1.8],
-  [3.05, 1.6, -1.6],
-  [4.1, -1.3, -1.2],
-];
 
 function clamp01(value: number) {
   return Math.min(1, Math.max(0, value));
@@ -67,7 +51,15 @@ function easeInQuart(value: number) {
   return value * value * value * value;
 }
 
-function ProductCard({ product, texture, index, timelineStartedAt, reducedMotion }: ProductCardProps) {
+function ProductCard({
+  product,
+  texture,
+  index,
+  totalProducts,
+  timelineStartedAt,
+  animationSpeed,
+  reducedMotion,
+}: ProductCardProps) {
   const group = useRef<THREE.Group>(null);
   const frontLight = useRef<THREE.Mesh>(null);
 
@@ -82,30 +74,37 @@ function ProductCard({ product, texture, index, timelineStartedAt, reducedMotion
       return;
     }
 
-    const timeline = getPromoTimelineState(timelineStartedAt, Date.now());
+    const timeline = getPromoTimelineState(timelineStartedAt, totalProducts, animationSpeed, Date.now());
     const clockTime = clock.getElapsedTime();
 
     if (timeline.mode === "intro") {
       const time = timeline.elapsed / 1000;
-      const entry = easeOutQuart(clamp01((time - index * 0.13) / 0.86));
+      const centeredIndex = index - (totalProducts - 1) / 2;
+      const spread = Math.max(0.72, Math.min(0.86, 3.12 / totalProducts));
+      const entryDelay = index * Math.min(0.16, 0.72 / totalProducts);
+      const entry = easeOutQuart(clamp01((time - entryDelay) / 0.86));
       const departure = easeInQuart(clamp01((time - 2.38) / 0.95));
-      const offset = PACK_OFFSETS[index];
-      const rotation = PACK_ROTATIONS[index];
-      const scatter = SCATTER_VECTORS[index];
+      const direction = centeredIndex === 0 ? (index % 2 === 0 ? 1 : -1) : Math.sign(centeredIndex);
+      const offsetX = centeredIndex * spread;
+      const offsetY = Math.sin(index * 1.7 + totalProducts) * 0.16;
+      const offsetZ = 0.18 + (index % 2) * 0.16;
+      const scatterX = direction * (3.15 + Math.abs(centeredIndex) * 0.68);
+      const scatterY = index % 2 === 0 ? 1.48 : -1.55;
+      const scatterZ = -1.3 - (index % 3) * 0.3;
       const startX = index % 2 === 0 ? 4.7 : -4.7;
       const startY = index % 2 === 0 ? 1.6 : -1.55;
       const microFloat = Math.sin(clockTime * 1.9 + index * 1.4) * 0.028 * (1 - departure);
 
-      group.current.visible = time > index * 0.09 && departure < 0.99;
+      group.current.visible = time > entryDelay * 0.6 && departure < 0.99;
       group.current.position.set(
-        lerp(startX, offset[0], entry) + scatter[0] * departure,
-        lerp(startY, offset[1], entry) + scatter[1] * departure + microFloat,
-        lerp(-2.4, offset[2], entry) + scatter[2] * departure,
+        lerp(startX, offsetX, entry) + scatterX * departure,
+        lerp(startY, offsetY, entry) + scatterY * departure + microFloat,
+        lerp(-2.4, offsetZ, entry) + scatterZ * departure,
       );
       group.current.rotation.set(
-        lerp(index % 2 === 0 ? 0.9 : -0.8, rotation[0], entry) + departure * (index % 2 ? -0.6 : 0.6),
-        lerp(index % 2 === 0 ? 1.5 : -1.5, rotation[1], entry) + departure * (index % 2 ? -1.1 : 1.1),
-        lerp(index % 2 === 0 ? 1.05 : -1.05, rotation[2], entry) + departure * (index % 2 ? -1.2 : 1.2),
+        lerp(index % 2 === 0 ? 0.9 : -0.8, -centeredIndex * 0.075, entry) + departure * (index % 2 ? -0.6 : 0.6),
+        lerp(index % 2 === 0 ? 1.5 : -1.5, centeredIndex * 0.2, entry) + departure * direction * 1.1,
+        lerp(index % 2 === 0 ? 1.05 : -1.05, centeredIndex * 0.18, entry) + departure * direction * 1.2,
       );
       group.current.scale.setScalar(lerp(0.18, 0.64, entry) * lerp(1, 0.14, departure));
       return;
@@ -171,7 +170,12 @@ function ProductCard({ product, texture, index, timelineStartedAt, reducedMotion
   );
 }
 
-function ProductDeck({ products, timelineStartedAt, reducedMotion }: Omit<PromoSceneProps, "activeIndex" | "mode">) {
+function ProductDeck({
+  products,
+  timelineStartedAt,
+  animationSpeed,
+  reducedMotion,
+}: Omit<PromoSceneProps, "activeIndex" | "mode" | "effectIntensity">) {
   const textures = useTexture(products.map((product) => product.image)) as THREE.Texture[];
 
   return (
@@ -182,7 +186,9 @@ function ProductDeck({ products, timelineStartedAt, reducedMotion }: Omit<PromoS
           product={product}
           texture={textures[index]}
           index={index}
+          totalProducts={products.length}
           timelineStartedAt={timelineStartedAt}
+          animationSpeed={animationSpeed}
           reducedMotion={reducedMotion}
         />
       ))}
@@ -207,9 +213,10 @@ function seasonalSeeds() {
   }));
 }
 
-function SeasonalScatter({ season, primary, secondary, reducedMotion }: SeasonalScatterProps) {
+function SeasonalScatter({ season, primary, secondary, effectIntensity, reducedMotion }: SeasonalScatterProps) {
   const field = useRef<THREE.Group>(null);
   const seeds = useMemo(() => seasonalSeeds(), []);
+  const visibleSeeds = effectIntensity === "soft" ? seeds.slice(0, 16) : seeds;
 
   useFrame(({ clock }) => {
     if (!field.current || reducedMotion) return;
@@ -241,7 +248,7 @@ function SeasonalScatter({ season, primary, secondary, reducedMotion }: Seasonal
 
   return (
     <group ref={field}>
-      {seeds.map((seed, index) => {
+      {visibleSeeds.map((seed, index) => {
         const isRain = season === "spring" && index % 3 === 0;
         const isPetal = season === "spring" && !isRain;
         const isLeaf = season === "autumn";
@@ -290,6 +297,8 @@ function SceneContent({
   timelineStartedAt = 0,
   activeIndex = 0,
   mode = "intro",
+  animationSpeed = 1,
+  effectIntensity = "vivid",
   reducedMotion = false,
 }: PromoSceneProps) {
   const activeProduct = products[activeIndex] ?? products[0] ?? promoProducts[0];
@@ -305,10 +314,21 @@ function SceneContent({
       <directionalLight position={[3.8, 4.5, 4.8]} intensity={2.65} color="#ffffff" castShadow shadow-mapSize={[512, 512]} />
       <pointLight position={[-2.7, 1.9, 2]} intensity={16} distance={7} color={primary} />
       <pointLight position={[2.2, -1.1, 1.8]} intensity={10} distance={5.7} color={secondary} />
-      <SeasonalScatter season={activeProduct.season} primary={primary} secondary={secondary} reducedMotion={reducedMotion} />
+      <SeasonalScatter
+        season={activeProduct.season}
+        primary={primary}
+        secondary={secondary}
+        effectIntensity={effectIntensity}
+        reducedMotion={reducedMotion}
+      />
       <GroundHalo primary={primary} secondary={secondary} />
       <Suspense fallback={null}>
-        <ProductDeck products={products} timelineStartedAt={timelineStartedAt} reducedMotion={reducedMotion} />
+        <ProductDeck
+          products={products}
+          timelineStartedAt={timelineStartedAt}
+          animationSpeed={animationSpeed}
+          reducedMotion={reducedMotion}
+        />
       </Suspense>
     </>
   );
