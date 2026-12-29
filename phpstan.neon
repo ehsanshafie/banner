@@ -1,0 +1,17 @@
+include:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app
+        - database
+        - routes
+    level: 6
+    checkMissingIterableValueType: false
+    checkGenericClassInNonGenericObjectType: false
+
+services:
+    -
+        class: PhpParser\ParserFactory
+        tags:
+            - phpstan.parser.richParser

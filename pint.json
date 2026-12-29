@@ -1,0 +1,7 @@
+{
+    "preset": "laravel",
+    "notExcluded": [
+        "database/migrations/*",
+        "resources/views/**/*.blade.php"
+    ]
+}

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Banner PM — دمو</title>
+    <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body class="bg-base-200 min-h-screen antialiased">
+    <!-- DaisyUI 5 theme controller -->
+    <input type="radio" id="theme-light" name="theme-dropdown" class="theme-controller sr-only" value="light" checked />
+    <input type="radio" id="theme-dark" name="theme-dropdown" class="theme-controller sr-only" value="dark" />
+
+    <script>
+        // DaisyUI 5 dark mode: theme-controller radios + system default
+        (() => {
+            const light = document.getElementById('theme-light');
+            const dark = document.getElementById('theme-dark');
+            const saved = localStorage.getItem('theme');
+            if (saved === 'dark' && dark) dark.checked = true;
+            if (saved === 'light' && light) light.checked = true;
+            if (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches && dark) dark.checked = true;
+        })();
+    </script>
+
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>
